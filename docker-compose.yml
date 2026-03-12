@@ -1,0 +1,28 @@
+services:
+  # The FastAPI Backend
+  backend:
+    build: .
+    container_name: insight-backend
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    volumes:
+      - ./data:/app/data         # Sync data folder
+      - ./chroma_db:/app/chroma_db # Persist Vector DB
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+
+  # The Streamlit Frontend
+  frontend:
+    build: .
+    container_name: insight-frontend
+    command: streamlit run app/ui.py
+    volumes:
+      - ./app:/app/app           # Sync app code for hot-reloading
+    ports:
+      - "8501:8501"
+    environment:
+      # The frontend talks to the backend container, not localhost
+      - API_URL=http://backend:8000 
+    depends_on:
+      - backend
